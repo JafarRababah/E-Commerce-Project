@@ -1,4 +1,9 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/User/User.Master" AutoEventWireup="true" CodeBehind="Shop.aspx.cs" EnableEventValidation="false" Inherits="EcommerceSite.User.Shop" %>
+﻿<%@ Page Title="Shop"
+    Language="C#"
+    MasterPageFile="~/User/User.Master"
+    AutoEventWireup="true"
+    CodeBehind="Shop.aspx.cs"
+    Inherits="EcommerceSite.User.Shop" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script>
@@ -9,9 +14,52 @@
             }, seconds * 1000);
         };
     </script>
+    <style>
+        .cart-control {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+}
+
+.quantity-control {
+    display: flex;
+    align-items: center;
+    border: 1px solid #007bff;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.quantity-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: #f0f6ff;
+    color: #007bff;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.quantity-btn:hover {
+    background: #007bff;
+    color: #fff;
+}
+
+.quantity-value {
+    min-width: 38px;
+    text-align: center;
+    font-weight: 600;
+    color: #333;
+}
+
+.cart-control button:disabled {
+    opacity: .5;
+    cursor: wait;
+}
+    </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
-
+    <!-- EnableEventValidation="false" -->
     <!-- Page Header Start -->
     <div class="container-fluid bg-secondary mb-5">
         <div class="d-flex flex-column align-items-center justify-content-center" style="min-height: 300px">
@@ -36,7 +84,7 @@
                 <!-- Price Start -->
                 <div class="border-bottom mb-4 pb-4">
                     <h5 class="font-weight-semi-bold mb-4">Filter by price</h5>
-                    <form>
+                    <div>
                         <div class="custom-control custom-checkbox d-flex align-items-center justify-content-between mb-3">
                             <input type="checkbox" class="custom-control-input" checked id="price-all">
                             <label class="custom-control-label" for="price-all">All Price</label>
@@ -67,14 +115,14 @@
                             <label class="custom-control-label" for="price-5">$400 - $500</label>
                             <span class="badge border font-weight-normal">168</span>
                         </div>
-                    </form>
+                    </div>
                 </div>
                 <!-- Price End -->
 
                 <!-- Color Start -->
                 <div class="border-bottom mb-4 pb-4">
                     <h5 class="font-weight-semi-bold mb-4">Filter by color</h5>
-                    <form>
+                    <div>
                         <div class="custom-control custom-checkbox d-flex align-items-center justify-content-between mb-3">
                             <input type="checkbox" class="custom-control-input" checked id="color-all">
                             <label class="custom-control-label" for="price-all">All Color</label>
@@ -105,14 +153,14 @@
                             <label class="custom-control-label" for="color-5">Green</label>
                             <span class="badge border font-weight-normal">168</span>
                         </div>
-                    </form>
+                    </div>
                 </div>
                 <!-- Color End -->
 
                 <!-- Size Start -->
                 <div class="mb-5">
                     <h5 class="font-weight-semi-bold mb-4">Filter by size</h5>
-                    <form>
+                    <div>
                         <div class="custom-control custom-checkbox d-flex align-items-center justify-content-between mb-3">
                             <input type="checkbox" class="custom-control-input" checked id="size-all">
                             <label class="custom-control-label" for="size-all">All Size</label>
@@ -143,7 +191,7 @@
                             <label class="custom-control-label" for="size-5">XL</label>
                             <span class="badge border font-weight-normal">168</span>
                         </div>
-                    </form>
+                    </div>
                 </div>
                 <!-- Size End -->
             </div>
@@ -166,9 +214,7 @@
                                                                                 AutoCompleteType="Disabled" />
 
                                     <div class="input-group-append">
-                                        <%-- <span class="input-group-text bg-transparent text-primary">
-                                            <i class="fa fa-search"></i>
-                                        </span>--%>
+                                   
                                         <asp:LinkButton ID="btnSearch" runat="server" OnClick="btnSearch_Click" CssClass="input-group-text bg-transparent text-primary">
                                             <i class="fa fa-search"></i>
                                         </asp:LinkButton>
@@ -181,16 +227,7 @@
                             </div>
                             <div class="dropdown ml-4">
                                 <div class="input-group">
-                                    <%--    <button class="btn border dropdown-toggle" type="button" id="triggerId" data-toggle="dropdown" aria-haspopup="true"
-      aria-expanded="false">
-      Sort by
-         
-  </button>
-  <div class="dropdown-menu dropdown-menu-right" aria-labelledby="triggerId">
-      <a class="dropdown-item" href="#">Latest</a>
-      <a class="dropdown-item" href="#">Popularity</a>
-      <a class="dropdown-item" href="#">Best Rating</a>
-  </div>--%>
+                                  
                                     <asp:DropDownList ID="ddlSortBy" runat="server" CssClass="form-control" AppendDataBoundItems="true" AutoPostBack="true"
                                         OnSelectedIndexChanged="ddlSortBy_SelectedIndexChanged">
                                         <asp:ListItem Value="0">Sort By</asp:ListItem>
@@ -206,13 +243,15 @@
                             </div>
                         </div>
                     </div>
-                    <asp:Repeater ID="rProducts" runat="server">
+                    <asp:Repeater ID="rProducts" runat="server" >
                         <ItemTemplate>
                         <div class="col-lg-4 col-md-6 col-sm-12 pb-1">
                             <div class="card product-item border-0 mb-4 h-100">
                                 <div class="card-header product-img position-relative overflow-hidden bg-transparent border p-0">
+                                   <a href='<%# ResolveUrl("~/User/ShopDetails.aspx") + "?ProductID=" + Eval("ProductID") %>'>
                                     <img class="img-fluid w-100" src='<%# EcommerceSite.clsUtils.GetImageUrl(Eval("ImageURL")) %>' alt="">
-                                </div>
+                                </a>
+                                       </div>
                                 <div class="card-body border-left border-right text-center p-0 pt-4 pb-3">
                                     <h6 class="text-truncate mb-3"> <%# Eval("ShortDescription") %></h6>
                                     <div class="d-flex justify-content-center">
@@ -220,14 +259,68 @@
                                         <h6 class="text-muted ml-2"><del>$123.00</del></h6>
                                     </div>
                                 </div>
-                                <div class="card-footer d-flex justify-content-between bg-light border">
-                                    <a href=" <%# "ShopDetail.aspx?id="+ Eval("ProductID") %>" class="btn btn-sm text-dark p-0"><i class="fas fa-eye text-primary mr-1"></i>View Detail</a>
-                                    <asp:LinkButton ID="lbAddCart" runat="server" CssClass="btn btn-sm text-dark p-0" CommandName="addToCart" CommandArgument='<%# Eval("ProductID") %>'>
-                                        <i class="fas fa-shopping-cart text-primary mr-1"></i>Add To Cart
-                                    </asp:LinkButton>
-                                </div>
+   <asp:PlaceHolder
+    ID="phQuickCart"
+    runat="server"
+    Visible='<%# !Convert.ToBoolean(Eval("HasVariants")) %>'>
+
+    <div class="cart-control"
+         data-product-id='<%# Eval("ProductID") %>'>
+
+        <button type="button"
+            class="btn btn-sm btn-outline-primary add-cart-btn"
+            onclick="changeCart(this, 'Add')">
+
+            <i class="fas fa-shopping-cart mr-1"></i>
+            Add To Cart
+        </button>
+
+        <div class="quantity-control d-none">
+
+            <button type="button"
+                class="quantity-btn minus-btn"
+                onclick="changeCart(this, 'Decrease')">
+
+                <i class="fas fa-minus"></i>
+            </button>
+
+            <span class="quantity-value">0</span>
+
+            <button type="button"
+                class="quantity-btn plus-btn"
+                onclick="changeCart(this, 'Add')">
+
+                <i class="fas fa-plus"></i>
+            </button>
+
+        </div>
+
+    </div>
+
+</asp:PlaceHolder>
+
+<asp:PlaceHolder
+    ID="phChooseOptions"
+    runat="server"
+    Visible='<%# Convert.ToBoolean(Eval("HasVariants")) %>'>
+
+    <div class="text-center p-2">
+
+        <a class="btn btn-sm btn-outline-primary"
+           href='<%# ResolveUrl("~/User/ShopDetails.aspx") + "?ProductID=" + Eval("ProductID") %>'>
+
+            <i class="fas fa-sliders-h mr-1"></i>
+            Choose Options
+
+        </a>
+
+    </div>
+
+</asp:PlaceHolder>
                             </div>
-                        </div></ItemTemplate>
+                        </div>
+
+                        </ItemTemplate>
                     </asp:Repeater>
 
 
@@ -238,4 +331,165 @@
     </div>
    
     <!-- Shop End -->
+    <script>
+
+        // =========================================
+        // Load existing cart items
+        // =========================================
+
+        function loadCartItems() {
+
+            fetch('<%= ResolveUrl("~/User/Shop.aspx/GetCartItems") %>', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json; charset=utf-8'
+                },
+                body: '{}',
+                credentials: 'same-origin'
+            })
+                .then(response => response.json())
+                .then(result => {
+
+                    var data = result.d;
+
+                    if (!data || !data.success)
+                        return;
+
+                    data.items.forEach(function (item) {
+
+                        // Quick cart is only for products without variants.
+                        if (item.variantId !== null)
+                            return;
+
+                        var card = document.querySelector(
+                            '.cart-control[data-product-id="' +
+                            item.productId + '"]'
+                        );
+
+                        if (!card)
+                            return;
+
+                        updateCartDisplay(card, item.quantity);
+
+                    });
+
+                })
+                .catch(error => console.error('Load cart error:', error));
+        }
+
+
+        // =========================================
+        // Update cart display
+        // =========================================
+
+        function updateCartDisplay(card, quantity) {
+
+            var addButton = card.querySelector('.add-cart-btn');
+            var quantityControl = card.querySelector('.quantity-control');
+            var quantityValue = card.querySelector('.quantity-value');
+
+            if (quantity <= 0) {
+
+                addButton.classList.remove('d-none');
+                quantityControl.classList.add('d-none');
+
+                quantityValue.innerText = '0';
+
+            }
+            else {
+
+                addButton.classList.add('d-none');
+                quantityControl.classList.remove('d-none');
+
+                quantityValue.innerText = quantity;
+
+            }
+        }
+
+
+        // =========================================
+        // Add / Decrease cart quantity
+        // =========================================
+
+
+        function changeCart(button, action) {
+
+            var card = button.closest('.cart-control');
+
+            if (!card)
+                return;
+
+            var productId = parseInt(card.dataset.productId);
+
+            if (!productId || productId <= 0)
+                return;
+
+            var buttons = card.querySelectorAll('button');
+
+            buttons.forEach(function (item) {
+                item.disabled = true;
+            });
+
+            fetch('Shop.aspx/UpdateCart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json; charset=utf-8'
+                },
+                body: JSON.stringify({
+                    productId: productId,
+                    variantId: null,
+                    action: action
+                })
+            })
+                .then(function (response) {
+
+                    return response.json();
+
+                })
+                .then(function (result) {
+
+                    var data = result.d;
+
+                    if (!data || !data.success) {
+
+                        if (data && data.loginRequired) {
+
+                            window.location.href =
+                    '<%= ResolveUrl("~/User/Login.aspx") %>';
+
+                return;
+            }
+
+            alert(
+                data && data.message
+                    ? data.message
+                    : 'Unable to update cart.'
+            );
+
+            return;
+        }
+
+        updateCartDisplay(card, data.itemQuantity);
+
+    })
+                .catch(function (error) {
+
+                    console.error('Update cart error:', error);
+
+                    alert('Unable to update cart. Please try again.');
+
+                })
+                .finally(function () {
+
+                    buttons.forEach(function (item) {
+                        item.disabled = false;
+                    });
+
+                });
+        }
+
+
+</script>
+
+document.addEventListener('DOMContentLoaded', loadCartItems);
 </asp:Content>

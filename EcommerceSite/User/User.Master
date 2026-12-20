@@ -64,26 +64,25 @@
                     </a>
                 </div>
                 <div class="col-lg-6 col-6 text-left">
-                    <%-- <form action="">
-                    <div class="input-group">
-                        <input type="text" class="form-control" placeholder="Search for products">
-                        <div class="input-group-append">
-                            <span class="input-group-text bg-transparent text-primary">
-                                <i class="fa fa-search"></i>
-                            </span>
-                        </div>
-                    </div>
-                </form>--%>
+               
                 </div>
                 <div class="col-lg-3 col-6 text-right">
                     <a href="" class="btn border">
                         <i class="fas fa-heart text-primary"></i>
                         <span class="badge">0</span>
                     </a>
-                    <a href="" class="btn border">
-                        <i class="fas fa-shopping-cart text-primary"></i>
-                        <span class="badge">0</span>
-                    </a>
+                   <a href="<%= ResolveUrl("~/User/Cart.aspx") %>"
+   class="nav-item nav-link">
+
+    <i class="fas fa-shopping-cart"></i>
+
+    <span id="cartCount"
+          class="badge badge-primary"
+          style="font-size:11px;">
+        0
+    </span>
+
+</a>
                 </div>
             </div>
         </div>
@@ -105,7 +104,7 @@
                                             class='<%# (int)Eval("SubCategoryCount") >0 ? "nav-link": "nav-item nav-link" %>'
                                             data-toggle='<%# (int)Eval("SubCategoryCount") >0 ? "dropdown": "" %>'><%# Eval("CategoryName") %> 
                                             <i class='<%# (int)Eval("SubCategoryCount") >0 ? "fa fa-angle-down float float-right mt-1": "" %>'></i></a>
-                                        <asp:HiddenField ID="hfCategoryId" runat="server" Value='<%# Eval("CategoryID") %>' />
+                                    <!--    <asp:HiddenField ID="hfCategoryId" runat="server" Value='<%# Eval("CategoryID") %>' />   -->
                                         <asp:Repeater ID="rSubCategory" runat="server">
                                             <HeaderTemplate>
                                                <div class="dropdown-menu position-absolute bg-secondary border-0 rounded-0 w-100 m-0">
@@ -122,7 +121,6 @@
                                 </ItemTemplate>
                             </asp:Repeater>
 
-                            <%-- <a href="" class="nav-item nav-link">Shirts</a>--%>
                         </div>
                     </nav>
                 </div>
@@ -149,8 +147,36 @@
                                 <a href="Contact.aspx" class="nav-item nav-link">Contact</a>
                             </div>
                             <div class="navbar-nav ml-auto py-0">
-                                <a href="" class="nav-item nav-link">Login</a>
-                                <a href="Registration.aspx" class="nav-item nav-link">Register</a>
+                            
+                                
+<asp:PlaceHolder ID="phGuest" runat="server">
+    <a href="Login.aspx">Login</a>
+    <a href="Registration.aspx" class="ml-3">Register</a>
+</asp:PlaceHolder>
+
+<asp:PlaceHolder ID="phUser" runat="server" Visible="false">
+    <asp:HyperLink ID="lnkMyOrders"
+    runat="server"
+    NavigateUrl="~/User/Orders.aspx"
+    CssClass="ml-3">
+    <i class="fas fa-box mr-1"></i>
+    My Orders
+</asp:HyperLink>
+    <asp:HyperLink ID="lnkProfile"
+        runat="server"
+        NavigateUrl="~/User/Profile.aspx">
+        <i class="fas fa-user mr-1"></i>
+        <asp:Label ID="lblUserName" runat="server" />
+    </asp:HyperLink>
+
+  <a href="<%= ResolveUrl("~/User/Logout.aspx") %>"
+   class="ml-3">
+    <i class="fas fa-sign-out-alt mr-1"></i>
+    Logout
+</a>
+
+</asp:PlaceHolder>
+
                             </div>
                         </div>
                     </nav>
@@ -200,21 +226,7 @@
                                 <a class="text-dark" href="contact.html"><i class="fa fa-angle-right mr-2"></i>Contact Us</a>
                             </div>
                         </div>
-                      <%--  <div class="col-md-4 mb-5">
-                            <h5 class="font-weight-bold text-dark mb-4">Newsletter</h5>
-                            <form action="">
-                                <div class="form-group">
-                                    <input type="text" class="form-control border-0 py-4" placeholder="Your Name" required="required" />
-                                </div>
-                                <div class="form-group">
-                                    <input type="email" class="form-control border-0 py-4" placeholder="Your Email"
-                                        required="required" />
-                                </div>
-                                <div>
-                                    <button class="btn btn-primary btn-block border-0 py-3" type="submit">Subscribe Now</button>
-                                </div>
-                            </form>
-                        </div>--%>
+                   
                     </div>
                 </div>
             </div>
@@ -251,5 +263,136 @@
 
     <!-- Template Javascript -->
     <script src="../UserTemplate/js/main.js"></script>
+    <script type="text/javascript">
+
+        function changeCart(button, action) {
+
+            var card = button.closest('.cart-control');
+            var productId = parseInt(card.dataset.productId);
+
+            var buttons = card.querySelectorAll('button');
+
+            buttons.forEach(function (btn) {
+                btn.disabled = true;
+            });
+
+            fetch('<%= ResolveUrl("~/User/Shop.aspx/UpdateCart") %>', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json; charset=utf-8'
+        },
+        body: JSON.stringify({
+            productId: productId,
+            action: action
+        }),
+        credentials: 'same-origin'
+    })
+
+    .then(response => response.json())
+
+    .then(result => {
+
+        var data = result.d;
+
+        if (data.loginRequired) {
+            window.location.href =
+                '<%= ResolveUrl("~/User/Login.aspx") %>';
+            return;
+        }
+
+        if (!data.success) {
+            showCartMessage(data.message || "Unable to update cart.");
+            return;
+        }
+
+        var quantity = data.itemQuantity;
+
+        var addButton = card.querySelector('.add-cart-btn');
+        var quantityControl =
+            card.querySelector('.quantity-control');
+
+        var quantityValue =
+            card.querySelector('.quantity-value');
+
+        if (quantity > 0) {
+
+            addButton.classList.add('d-none');
+            quantityControl.classList.remove('d-none');
+
+            quantityValue.innerText = quantity;
+
+        } else {
+
+            quantityControl.classList.add('d-none');
+            addButton.classList.remove('d-none');
+        }
+
+        // Update main cart badge
+        document.getElementById('cartCount').innerText =
+            data.cartCount;
+
+    })
+
+               .catch(error => {
+                   console.error(error);
+                   showCartMessage("Something went wrong.");
+               })
+
+               .finally(function () {
+                   buttons.forEach(function (btn) {
+                       btn.disabled = false;
+                   });
+               });
+       }
+
+        function showCartMessage(message) {
+
+            var messageBox = document.getElementById("cartMessage");
+
+            if (!messageBox) {
+                messageBox = document.createElement("div");
+                messageBox.id = "cartMessage";
+
+                messageBox.style.position = "fixed";
+                messageBox.style.top = "20px";
+                messageBox.style.right = "20px";
+                messageBox.style.zIndex = "9999";
+                messageBox.style.background = "#28a745";
+                messageBox.style.color = "#fff";
+                messageBox.style.padding = "12px 20px";
+                messageBox.style.borderRadius = "6px";
+                messageBox.style.boxShadow = "0 3px 12px rgba(0,0,0,.15)";
+
+                document.body.appendChild(messageBox);
+            }
+
+            messageBox.innerText = message;
+            messageBox.style.display = "block";
+
+            clearTimeout(window.cartMessageTimer);
+
+            window.cartMessageTimer = setTimeout(function () {
+                messageBox.style.display = "none";
+            }, 2500);
+        }
+
+</script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+    fetch('<%= ResolveUrl("~/User/Shop.aspx/GetCartCount") %>', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json; charset=utf-8'
+        },
+        body: '{}',
+        credentials: 'same-origin'
+    })
+    .then(response => response.json())
+    .then(result => {
+        document.getElementById("cartCount").innerText = result.d;
+    })
+    .catch(error => console.error(error));
+
+});
 </body>
 </html>

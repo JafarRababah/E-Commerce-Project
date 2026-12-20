@@ -1,11 +1,11 @@
-﻿using EcommerceSite.Admin;
+﻿
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
-using System.Security.Cryptography;
+using System.Collections.Generic;
 using System.Web;
+using System.Web.Services;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -13,238 +13,580 @@ namespace EcommerceSite.User
 {
     public partial class Shop : System.Web.UI.Page
     {
-        SqlConnection con;
-        SqlCommand cmd;
-        SqlDataAdapter adapter;
-        DataTable tbl;
-        DataView dv;
-        clsUtils utils;
+        private const string ProductsSessionKey = "ShopProducts";
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
             {
-                if (Request.QueryString["cid"]!= null)
-                {
-                    getAllProductsByCategory();
-                }
-               else  if (Request.QueryString["sid"] != null)
-                {
-                    getAllProductsBySubCategory();
-                }
-                else
-                {
-                    getAllProducts();
-                }
+                LoadProductsFromRequest();
             }
         }
-        void getAllProducts()
+
+        // =========================================
+        // 1. Load products according to category
+        // =========================================
+
+        private void LoadProductsFromRequest()
+        {
+            string category = Request.QueryString["cid"];
+            string subCategory = Request.QueryString["sid"];
+
+            int id;
+
+            if (!string.IsNullOrWhiteSpace(category))
+            {
+                if (!int.TryParse(category, out id) || id <= 0)
+                {
+                    ShowMessage("Invalid category.");
+                    BindProducts(new DataTable());
+                    return;
+                }
+
+                LoadProducts("ProductByCategory", "@CategoryID", id);
+            }
+            else if (!string.IsNullOrWhiteSpace(subCategory))
+            {
+                if (!int.TryParse(subCategory, out id) || id <= 0)
+                {
+                    ShowMessage("Invalid subcategory.");
+                    BindProducts(new DataTable());
+                    return;
+                }
+
+                LoadProducts("ProductBySubCategory", "@SubCategoryID", id);
+            }
+            else
+            {
+                LoadProducts("ActiveProduct");
+            }
+        }
+
+        // =========================================
+        // 2. Load products from database
+        // =========================================
+
+        private void LoadProducts(
+            string action,
+            string parameterName = null,
+            int? parameterValue = null)
         {
             try
             {
-                using (con = new SqlConnection(clsUtils.GetConnection()))
+                DataTable products = new DataTable();
+
+                using (SqlConnection connection =
+                    new SqlConnection(clsUtils.GetConnection()))
+                using (SqlCommand command =
+                    new SqlCommand("sp_Product", connection))
                 {
-                    cmd = new SqlCommand("sp_Product", con);
-                    cmd.Parameters.AddWithValue("@Action", "ActiveProduct");
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    adapter = new SqlDataAdapter(cmd);
-                    tbl = new DataTable();
-                    adapter.Fill(tbl);
-                    if (tbl.Rows.Count > 0)
+                    command.CommandType = CommandType.StoredProcedure;
+
+                    command.Parameters.Add(
+                        "@Action", SqlDbType.VarChar, 50).Value = action;
+
+                    if (parameterName != null && parameterValue.HasValue)
                     {
-                        rProducts.DataSource = tbl;
+                        command.Parameters.Add(
+                            parameterName, SqlDbType.Int).Value =
+                            parameterValue.Value;
                     }
-                    else
+
+                    using (SqlDataAdapter adapter =
+                        new SqlDataAdapter(command))
                     {
-                        rProducts.DataSource = tbl;
-                        rProducts.FooterTemplate = null;
-                        rProducts.FooterTemplate=new CustomTemlate(ListItemType.Footer);
+                        adapter.Fill(products);
                     }
-                    rProducts.DataBind();
-                    Session["product"] = tbl;
                 }
 
+                // Identify products that have variants.
+                MarkProductsWithVariants(products);
+
+                Session[ProductsSessionKey] = products;
+
+                // Preserve old session key for other pages.
+                Session["product"] = products;
+
+                BindCurrentProducts();
             }
             catch (Exception ex)
             {
-                Response.Write("<script>alert('"+ ex.Message+ "')</script>");
-            }
-        }
-        void getAllProductsByCategory()
-        {
-            try
-            {
-                int categoryId=Convert.ToInt32(Request.QueryString["cid"]);
-                using (con = new SqlConnection(clsUtils.GetConnection()))
-                {
-                    cmd = new SqlCommand("sp_Product", con);
-                    cmd.Parameters.AddWithValue("@Action", "ProductByCategory");
-                    cmd.Parameters.AddWithValue("@CategoryID", categoryId);
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    adapter = new SqlDataAdapter(cmd);
-                    tbl = new DataTable();
-                    adapter.Fill(tbl);
-                    if (tbl.Rows.Count > 0)
-                    {
-                        rProducts.DataSource = tbl;
-                    }
-                    else
-                    {
-                        rProducts.DataSource = tbl;
-                        rProducts.FooterTemplate = null;
-                        rProducts.FooterTemplate = new CustomTemlate(ListItemType.Footer);
-                    }
-                    rProducts.DataBind();
-                    Session["product"] = tbl;
-                }
+                System.Diagnostics.Trace.TraceError(
+                    "Shop LoadProducts Error: " + ex);
 
-            }
-            catch (Exception ex)
-            {
-                Response.Write("<script>alert('" + ex.Message + "')</script>");
+                ShowMessage(
+                    "Unable to load products. Please try again.");
             }
         }
-        void getAllProductsBySubCategory()
-        {
-            try
-            {
-                using (con = new SqlConnection(clsUtils.GetConnection()))
-                {
-                    int subCategoryId = Convert.ToInt32(Request.QueryString["sid"]);
-                    cmd = new SqlCommand("sp_Product", con);
-                    cmd.Parameters.AddWithValue("@Action", "ProductBySubCategory");
-                    cmd.Parameters.AddWithValue("@SubCategoryID", subCategoryId);
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    adapter = new SqlDataAdapter(cmd);
-                    tbl = new DataTable();
-                    adapter.Fill(tbl);
-                    if (tbl.Rows.Count > 0)
-                    {
-                        rProducts.DataSource = tbl;
-                    }
-                    else
-                    {
-                        rProducts.DataSource = tbl;
-                        rProducts.FooterTemplate = null;
-                        rProducts.FooterTemplate = new CustomTemlate(ListItemType.Footer);
-                    }
-                    rProducts.DataBind();
-                    Session["product"] = tbl;
-                }
 
-            }
-            catch (Exception ex)
+        // =========================================
+        // 3. Mark products that have variants
+        // =========================================
+
+        private void MarkProductsWithVariants(DataTable products)
+        {
+            if (!products.Columns.Contains("ProductID"))
+                return;
+
+            if (!products.Columns.Contains("HasVariants"))
             {
-                Response.Write("<script>alert('" + ex.Message + "')</script>");
+                products.Columns.Add(
+                    "HasVariants", typeof(bool));
+            }
+
+            HashSet<int> variantProductIDs =
+                new HashSet<int>();
+
+            using (SqlConnection con =
+                new SqlConnection(clsUtils.GetConnection()))
+            using (SqlCommand cmd = new SqlCommand(@"
+                SELECT DISTINCT ProductID
+                FROM dbo.tblProductVariants;", con))
+            {
+                con.Open();
+
+                using (SqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        variantProductIDs.Add(
+                            Convert.ToInt32(reader["ProductID"]));
+                    }
+                }
+            }
+
+            foreach (DataRow row in products.Rows)
+            {
+                int productID =
+                    Convert.ToInt32(row["ProductID"]);
+
+                row["HasVariants"] =
+                    variantProductIDs.Contains(productID);
             }
         }
-        private sealed class CustomTemlate : ITemplate
+
+        // =========================================
+        // 4. Bind products to Repeater
+        // =========================================
+
+        private void BindProducts(DataTable products)
         {
-            private ListItemType ListItemType {  get; set; }
-            public CustomTemlate(ListItemType listItemType)
+            rProducts.FooterTemplate = products.Rows.Count == 0
+                ? new CustomTemplate(ListItemType.Footer)
+                : null;
+
+            rProducts.DataSource = products;
+            rProducts.DataBind();
+        }
+
+        // =========================================
+        // 5. Search and sort
+        // =========================================
+
+        private void BindCurrentProducts()
+        {
+            DataTable products =
+                Session[ProductsSessionKey] as DataTable;
+
+            if (products == null)
             {
-                ListItemType = listItemType;
+                BindProducts(new DataTable());
+                return;
+            }
+
+            DataTable filteredProducts = products.Clone();
+
+            string search = txtSearchInput.Text.Trim();
+
+            foreach (DataRow row in products.Rows)
+            {
+                string description =
+                    Convert.ToString(row["ShortDescription"]);
+
+                if (string.IsNullOrEmpty(search) ||
+                    description.IndexOf(
+                        search,
+                        StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    filteredProducts.ImportRow(row);
+                }
+            }
+
+            DataView view = filteredProducts.DefaultView;
+
+            switch (ddlSortBy.SelectedValue)
+            {
+                case "1":
+
+                    if (filteredProducts.Columns.Contains("CreateDate"))
+                        view.Sort = "CreateDate DESC";
+
+                    break;
+
+                case "2":
+
+                    view.Sort = "ShortDescription ASC";
+
+                    break;
+
+                case "3":
+
+                    if (filteredProducts.Columns.Contains("Price"))
+                        view.Sort = "Price ASC";
+
+                    break;
+            }
+
+            rProducts.FooterTemplate = view.Count == 0
+                ? new CustomTemplate(ListItemType.Footer)
+                : null;
+
+            rProducts.DataSource = view;
+            rProducts.DataBind();
+        }
+
+        // =========================================
+        // 6. Search button
+        // =========================================
+
+        protected void btnSearch_Click(object sender, EventArgs e)
+        {
+            BindCurrentProducts();
+        }
+
+        // =========================================
+        // 7. Reset search
+        // =========================================
+
+        protected void btnReset_Click(object sender, EventArgs e)
+        {
+            txtSearchInput.Text = string.Empty;
+            BindCurrentProducts();
+        }
+
+        // =========================================
+        // 8. Sort products
+        // =========================================
+
+        protected void ddlSortBy_SelectedIndexChanged(
+            object sender, EventArgs e)
+        {
+            BindCurrentProducts();
+        }
+
+        // =========================================
+        // 9. Reset sorting
+        // =========================================
+
+        protected void btnSortReset_Click(object sender, EventArgs e)
+        {
+            ddlSortBy.SelectedValue = "0";
+            BindCurrentProducts();
+        }
+
+        // =========================================
+        // 10. Show message
+        // =========================================
+
+        private void ShowMessage(string message)
+        {
+            lblMsg.Text = Server.HtmlEncode(message);
+        }
+
+        // =========================================
+        // 11. Empty products footer
+        // =========================================
+
+        private sealed class CustomTemplate : ITemplate
+        {
+            private readonly ListItemType itemType;
+
+            public CustomTemplate(ListItemType listItemType)
+            {
+                itemType = listItemType;
             }
 
             public void InstantiateIn(Control container)
             {
-                if (ListItemType == ListItemType.Footer)
+                if (itemType == ListItemType.Footer)
                 {
-                    var footer = new LiteralControl("<b>No Product da desplay,</b>");
-                    container.Controls.Add(footer);
-                    
-                }
-            }
-        }
-        protected void btnSearch_Click(object sender, EventArgs e)
-        {
-            tbl = (DataTable)Session["product"];
-            if(tbl!=null)
-            {
-                if (tbl.Rows.Count > 0)
-                {
-                    tbl.CaseSensitive = false;
-                    dv = new DataView(tbl);
-                    var search = txtSearchInput.Text.Trim().Replace("'", "''");
-                    dv.RowFilter = $"ShortDescription LIKE '%{search}%'";
+                    LiteralControl footer =
+                        new LiteralControl(
+                            "<div class='alert alert-info text-center'>" +
+                            "No products available to display." +
+                            "</div>");
 
-                    if (dv.Count > 0)
-                    {
-                        rProducts.DataSource = dv;
-                    }
-                    else
-                    {
-                        rProducts.DataSource = dv;
-                        rProducts.FooterTemplate = null;
-                        rProducts.FooterTemplate=new CustomTemlate(ListItemType.Footer);
-                    }
+                    container.Controls.Add(footer);
                 }
-                else
-                {
-                    rProducts.DataSource = dv;
-                    rProducts.FooterTemplate = null;
-                    rProducts.FooterTemplate = new CustomTemlate(ListItemType.Footer);
-                }
-                rProducts.DataBind();
             }
         }
-       
-        protected void ddlSortBy_SelectedIndexChanged(object sender, EventArgs e)
+
+        // =========================================
+        // 12. Update cart
+        // =========================================
+
+        [WebMethod(EnableSession = true)]
+        public static object UpdateCart(
+            int productId,
+            int? variantId,
+            string action)
         {
-            if(ddlSortBy.SelectedIndex != 0)
+            try
             {
-                tbl = (DataTable)Session["product"];
-                if(tbl != null)
+                if (HttpContext.Current.Session["UserID"] == null)
                 {
-                    if(tbl.Rows.Count > 0)
+                    return new
                     {
-                        dv = new DataView(tbl);
-                        if (ddlSortBy.SelectedIndex == 1)
+                        success = false,
+                        loginRequired = true,
+                        message = "Please login first."
+                    };
+                }
+
+                if (productId <= 0)
+                {
+                    return new
+                    {
+                        success = false,
+                        message = "Invalid product."
+                    };
+                }
+
+                if (variantId.HasValue && variantId.Value <= 0)
+                {
+                    return new
+                    {
+                        success = false,
+                        message = "Invalid product option."
+                    };
+                }
+
+                if (action != "Add" &&
+                    action != "Decrease" &&
+                    action != "Remove")
+                {
+                    return new
+                    {
+                        success = false,
+                        message = "Invalid cart action."
+                    };
+                }
+
+                int userId = Convert.ToInt32(
+                    HttpContext.Current.Session["UserID"]);
+
+                int itemQuantity = 0;
+                int cartCount = 0;
+                bool success = false;
+                string message = "";
+
+                using (SqlConnection con =
+                    new SqlConnection(clsUtils.GetConnection()))
+                using (SqlCommand cmd =
+                    new SqlCommand("dbo.sp_Cart", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.Add(
+                        "@Action", SqlDbType.VarChar, 15).Value = action;
+
+                    cmd.Parameters.Add(
+                        "@ProductID", SqlDbType.Int).Value = productId;
+
+                    cmd.Parameters.Add(
+                        "@VariantID", SqlDbType.Int).Value =
+                        variantId.HasValue
+                            ? (object)variantId.Value
+                            : DBNull.Value;
+
+                    cmd.Parameters.Add(
+                        "@UserID", SqlDbType.Int).Value = userId;
+
+                    con.Open();
+
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
                         {
-                            dv.Sort = "CreateDate ASC";
-                        }
-                        else if (ddlSortBy.SelectedIndex == 2)
-                        {
-                            dv.Sort = "ShortDescription ASC";
-                        }
-                        else // Sort by price
-                        {
-                            dv.Sort = "Price ASC";
-                        }
-                        if (dv.Count>0) // Sort by price
-                        {
-                            rProducts.DataSource= dv;
+                            success = Convert.ToBoolean(
+                                reader["Success"]);
+
+                            if (HasColumn(reader, "Message") &&
+                                reader["Message"] != DBNull.Value)
+                            {
+                                message = Convert.ToString(
+                                    reader["Message"]);
+                            }
+
+                            if (HasColumn(reader, "ItemQuantity") &&
+                                reader["ItemQuantity"] != DBNull.Value)
+                            {
+                                itemQuantity = Convert.ToInt32(
+                                    reader["ItemQuantity"]);
+                            }
+
+                            if (HasColumn(reader, "CartCount") &&
+                                reader["CartCount"] != DBNull.Value)
+                            {
+                                cartCount = Convert.ToInt32(
+                                    reader["CartCount"]);
+                            }
                         }
                         else
                         {
-                            rProducts.DataSource = dv;
-                            rProducts.FooterTemplate = null;
-                            rProducts.FooterTemplate = new CustomTemlate(ListItemType.Footer);
+                            message =
+                                "The cart procedure did not return a result.";
                         }
-                        rProducts.DataBind();
                     }
-                    else
+                }
+
+                return new
+                {
+                    success = success,
+                    message = message,
+                    itemQuantity = itemQuantity,
+                    cartCount = cartCount
+                };
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(
+                    "UpdateCart Error: " + ex);
+
+                return new
+                {
+                    success = false,
+                    message = "Unable to update cart. Please try again."
+                };
+            }
+        }
+
+        // =========================================
+        // 13. Check returned column
+        // =========================================
+
+        private static bool HasColumn(
+            SqlDataReader reader,
+            string columnName)
+        {
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+                if (string.Equals(
+                    reader.GetName(i),
+                    columnName,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // =========================================
+        // 14. Get cart count
+        // =========================================
+
+        [WebMethod(EnableSession = true)]
+        public static int GetCartCount()
+        {
+            if (HttpContext.Current.Session["UserID"] == null)
+                return 0;
+
+            int userId = Convert.ToInt32(
+                HttpContext.Current.Session["UserID"]);
+
+            using (SqlConnection con =
+                new SqlConnection(clsUtils.GetConnection()))
+            using (SqlCommand cmd =
+                new SqlCommand("dbo.sp_Cart", con))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add(
+                    "@Action", SqlDbType.VarChar, 15).Value = "Count";
+
+                cmd.Parameters.Add(
+                    "@UserID", SqlDbType.Int).Value = userId;
+
+                con.Open();
+
+                object result = cmd.ExecuteScalar();
+
+                return result == null || result == DBNull.Value
+                    ? 0
+                    : Convert.ToInt32(result);
+            }
+        }
+
+        // =========================================
+        // 15. Get cart items
+        // =========================================
+
+        [WebMethod(EnableSession = true)]
+        public static object GetCartItems()
+        {
+            if (HttpContext.Current.Session["UserID"] == null)
+            {
+                return new
+                {
+                    success = true,
+                    items = new object[0]
+                };
+            }
+
+            int userId = Convert.ToInt32(
+                HttpContext.Current.Session["UserID"]);
+
+            var items = new List<object>();
+
+            using (SqlConnection con =
+                new SqlConnection(clsUtils.GetConnection()))
+            using (SqlCommand cmd =
+                new SqlCommand("dbo.sp_Cart", con))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add(
+                    "@Action", SqlDbType.VarChar, 15).Value = "GetItems";
+
+                cmd.Parameters.Add(
+                    "@UserID", SqlDbType.Int).Value = userId;
+
+                con.Open();
+
+                using (SqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
                     {
-                        rProducts.DataSource = dv;
-                        rProducts.FooterTemplate = null;
-                        rProducts.FooterTemplate = new CustomTemlate(ListItemType.Footer);
+                        int? variantId = null;
+
+                        if (HasColumn(reader, "VariantID") &&
+                            reader["VariantID"] != DBNull.Value)
+                        {
+                            variantId = Convert.ToInt32(
+                                reader["VariantID"]);
+                        }
+
+                        items.Add(new
+                        {
+                            productId = Convert.ToInt32(
+                                reader["ProductID"]),
+
+                            variantId = variantId,
+
+                            quantity = Convert.ToInt32(
+                                reader["Quantity"])
+                        });
                     }
                 }
             }
-        }
-        protected void btnReset_Click(object sender, EventArgs e)
-        {
-            rProducts.DataSource = null;
-            rProducts.DataSource = (DataTable)Session["product"];
-            rProducts.DataBind();
-            txtSearchInput.Text = string.Empty;
-        }
-        protected void btnSortReset_Click(object sender, EventArgs e)
-        {
-            rProducts.DataSource = null;
-            rProducts.DataSource = (DataTable)Session["product"];
-            rProducts.DataBind();
-            ddlSortBy.ClearSelection();
-        }
 
+            return new
+            {
+                success = true,
+                items = items
+            };
+        }
     }
 }

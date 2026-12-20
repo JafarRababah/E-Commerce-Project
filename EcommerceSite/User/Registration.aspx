@@ -68,7 +68,7 @@
                             ControlToValidate="txtMobile" ForeColor="Red" Display="Dynamic" SetFocusOnError="true" Font-Size="Small"></asp:RequiredFieldValidator>
                         <asp:TextBox ID="txtMobile" runat="server" CssClass="form-control"  placeholder="Enter Mobile No." ToolTip="Mobile"></asp:TextBox>
                         <asp:RegularExpressionValidator ID="revMobile" runat="server" ErrorMessage="Must be numbers" ForeColor="Red"
-                            Display="Dynamic" SetFocusOnError="true" ControlToValidate="txtMobile" ValidationExpression="^[0-9]{10}"></asp:RegularExpressionValidator>
+                            Display="Dynamic" SetFocusOnError="true" ControlToValidate="txtMobile" ValidationExpression="^[0-9]{10}$"></asp:RegularExpressionValidator>
                     </div>
                 </div>
 

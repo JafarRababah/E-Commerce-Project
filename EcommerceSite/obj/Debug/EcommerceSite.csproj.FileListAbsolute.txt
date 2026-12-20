@@ -118,3 +118,12 @@ C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\obj\Debug\EcommerceSite
 C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\obj\Debug\Ecommerc.A14C9154.Up2Date
 C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\obj\Debug\EcommerceSite.dll
 C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\obj\Debug\EcommerceSite.pdb
+C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\bin\BCrypt-Net-Next.dll
+C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\bin\System.Buffers.dll
+C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\bin\System.Memory.dll
+C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\bin\System.Numerics.Vectors.dll
+C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\bin\System.Runtime.CompilerServices.Unsafe.dll
+C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\bin\System.Buffers.xml
+C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\bin\System.Memory.xml
+C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\bin\System.Numerics.Vectors.xml
+C:\Users\Jafar\MyGitHub\E-Commerce-Project\EcommerceSite\bin\System.Runtime.CompilerServices.Unsafe.xml

@@ -117,27 +117,42 @@
                         <!-- ============================================================== -->
                         <!-- User profile and search -->
                         <!-- ============================================================== -->
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="javascript:void(0)" data-toggle="dropdown"
-                                aria-haspopup="true" aria-expanded="false">
-                                <img src="../AdminTemplate/assets/images/users/profile-pic.jpg" alt="user" class="rounded-circle"
-                                    width="40">
-                                <span class="ml-2 d-none d-lg-inline-block"><span>Hello,</span> <span
-                                        class="text-dark">Jason Doe</span> <i data-feather="chevron-down"
-                                        class="svg-icon"></i></span>
-                            </a>
-                            <div class="dropdown-menu dropdown-menu-right user-dd animated flipInY">
-                                <a class="dropdown-item" href="javascript:void(0)"><i data-feather="user"
-                                        class="svg-icon mr-2 ml-1"></i>
-                                    My Profile</a>
-                                
-                                <div class="dropdown-divider"></div>
-                                <a class="dropdown-item" href="javascript:void(0)"><i data-feather="power"
-                                        class="svg-icon mr-2 ml-1"></i>
-                                    Logout</a>
-                                
-                            </div>
-                        </li>
+                       <li class="nav-item dropdown">
+    <a class="nav-link dropdown-toggle" href="javascript:void(0)"
+        data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+
+        <img src="../AdminTemplate/assets/images/users/profile-pic.jpg"
+            alt="user" class="rounded-circle" width="40">
+
+        <span class="ml-2 d-none d-lg-inline-block">
+            <span>Hello,</span>
+            <asp:Label ID="lblAdminName" runat="server"
+                CssClass="text-dark" />
+            <i data-feather="chevron-down" class="svg-icon"></i>
+        </span>
+    </a>
+
+    <div class="dropdown-menu dropdown-menu-right user-dd animated flipInY">
+
+        <asp:HyperLink ID="lnkMyProfile" runat="server"
+            NavigateUrl="~/User/Profile.aspx"
+            CssClass="dropdown-item">
+            <i data-feather="user" class="svg-icon mr-2 ml-1"></i>
+            My Profile
+        </asp:HyperLink>
+
+        <div class="dropdown-divider"></div>
+
+        <asp:LinkButton ID="lnkLogout" runat="server"
+            CssClass="dropdown-item"
+            OnClick="lnkLogout_Click"
+            CausesValidation="false">
+            <i data-feather="power" class="svg-icon mr-2 ml-1"></i>
+            Logout
+        </asp:LinkButton>
+
+    </div>
+</li>
                         <!-- ============================================================== -->
                         <!-- User profile and search -->
                         <!-- ============================================================== -->
@@ -172,7 +187,25 @@
                                 aria-expanded="false"><i  class="fas fa-tags"></i><span
                                     class="hide-menu">Sub-Category</span></a></li>
                        
+                        <li class="sidebar-item"></li>
+                             <li class="nav-small-cap"><span class="hide-menu">Products</span></li>
 
+ <li class="sidebar-item"> <a class="sidebar-link" href="Product.aspx"
+         aria-expanded="false"><i  class="fas fa-tag"></i><span
+             class="hide-menu">Product
+         </span></a>
+ </li>
+                            <li class="sidebar-item"> <a class="sidebar-link" href="ProductList.aspx"
+        aria-expanded="false"><i  class="fas fa-tag"></i><span
+            class="hide-menu">Product List
+        </span></a>
+</li>
+    <a class="sidebar-link sidebar-link" href="Orders.aspx"
+       aria-expanded="false">
+        <i class="fas fa-shopping-cart"></i>
+        <span class="hide-menu">Orders</span>
+    </a>
+</li>
                         <li class="list-divider"></li>
                         <li class="nav-small-cap"><span class="hide-menu">Components</span></li>
                         <li class="sidebar-item"> <a class="sidebar-link has-arrow" href="javascript:void(0)"
@@ -298,7 +331,12 @@
                         </li>
                         <li class="list-divider"></li>
                         <li class="nav-small-cap"><span class="hide-menu">Authentication</span></li>
-
+           <li class="sidebar-item">
+    <a class="sidebar-link" href="Users.aspx">
+        <i class="fas fa-users"></i>
+        <span class="hide-menu">Users</span>
+    </a>
+</li>
                         <li class="sidebar-item"> <a class="sidebar-link sidebar-link" href="authentication-login1.html"
                                 aria-expanded="false"><i data-feather="lock" class="feather-icon"></i><span
                                     class="hide-menu">Login

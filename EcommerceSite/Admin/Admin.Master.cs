@@ -11,7 +11,35 @@ namespace EcommerceSite.Admin
     {
         protected void Page_Load(object sender, EventArgs e)
         {
+            
+            if (Session["UserID"] == null ||
+                Session["UserName"] == null)
+            {
+                Response.Redirect("~/User/Login.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
 
+            int roleID;
+            if (!int.TryParse(
+                Convert.ToString(Session["RoleID"]), out roleID) ||
+                (roleID != 1 && roleID != 3))
+            {
+                Response.Redirect("~/User/Login.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            lblAdminName.Text =
+                Server.HtmlEncode(Convert.ToString(Session["UserName"]));
+        }
+        protected void lnkLogout_Click(object sender, EventArgs e)
+        {
+            Session.Clear();
+            Session.Abandon();
+
+            Response.Redirect("~/User/Login.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
         }
     }
 }

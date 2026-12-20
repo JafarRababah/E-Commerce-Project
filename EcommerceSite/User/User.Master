@@ -265,16 +265,7 @@
     <script src="../UserTemplate/js/main.js"></script>
     <script type="text/javascript">
 
-        function changeCart(button, action) {
-
-            var card = button.closest('.cart-control');
-            var productId = parseInt(card.dataset.productId);
-
-            var buttons = card.querySelectorAll('button');
-
-            buttons.forEach(function (btn) {
-                btn.disabled = true;
-            });
+      
 
             fetch('<%= ResolveUrl("~/User/Shop.aspx/UpdateCart") %>', {
         method: 'POST',

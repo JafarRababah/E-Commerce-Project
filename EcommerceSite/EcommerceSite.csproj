@@ -620,6 +620,7 @@
     <Content Include="Admin\Orders.aspx" />
     <Content Include="Admin\Product.aspx" />
     <Content Include="Admin\ProductList.aspx" />
+    <Content Include="Admin\ProductVariants.aspx" />
     <Content Include="Admin\SubCategory.aspx" />
     <Content Include="Admin\Users.aspx" />
     <Content Include="bin\EcommerceSite.dll" />
@@ -745,6 +746,13 @@
     <Compile Include="Admin\ProductList.aspx.designer.cs">
       <DependentUpon>ProductList.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Admin\ProductVariants.aspx.cs">
+      <DependentUpon>ProductVariants.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\ProductVariants.aspx.designer.cs">
+      <DependentUpon>ProductVariants.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Admin\SubCategory.aspx.cs">
       <DependentUpon>SubCategory.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -765,6 +773,7 @@
     <Compile Include="obj\Debug\.NETFramework,Version=v4.7.2.AssemblyAttributes.cs" />
     <Compile Include="obj\Release\.NETFramework,Version=v4.7.2.AssemblyAttributes.cs" />
     <Compile Include="ProductObj.cs" />
+    <Compile Include="ProductVariantDAL.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="User\Cart.aspx.cs">
       <DependentUpon>Cart.aspx</DependentUpon>

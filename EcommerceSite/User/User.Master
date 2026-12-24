@@ -27,13 +27,11 @@
     <link href="../UserTemplate/css/style.css" rel="stylesheet">
 
     <script>
-        $(function () {
+        document.addEventListener("DOMContentLoaded", function () {
             var url = window.location.href;
-            //passes on every "a" tag
-            $("#navbarCollapse a").each(function () {
-                //check if its the same on the address bar
-                if (url == (this.href)) {
-                    $(this).addClass("active");
+            document.querySelectorAll("#navbarCollapse a").forEach(function (a) {
+                if (url === a.href) {
+                    a.classList.add("active");
                 }
             });
         });
@@ -263,127 +261,85 @@
 
     <!-- Template Javascript -->
     <script src="../UserTemplate/js/main.js"></script>
+      <!-- Toast -->
+    <style>
+        #toastContainer {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .app-toast {
+            min-width: 260px;
+            max-width: 340px;
+            padding: 14px 18px;
+            border-radius: 8px;
+            background: #fff;
+            color: #333;
+            font-size: 14px;
+            box-shadow: 0 4px 18px rgba(0,0,0,.15);
+            border-left: 5px solid #17a2b8;
+            opacity: 0;
+            transform: translateX(30px);
+            transition: all .3s ease;
+        }
+
+        .app-toast.show { opacity: 1; transform: translateX(0); }
+        .app-toast.warning { border-left-color: #ffc107; }
+        .app-toast.success { border-left-color: #28a745; }
+        .app-toast.error   { border-left-color: #dc3545; }
+        .app-toast.info    { border-left-color: #17a2b8; }
+    </style>
+
+    <div id="toastContainer"></div>
+
     <script type="text/javascript">
 
-      
+        function showToast(message, type) {
+            var container = document.getElementById('toastContainer');
+            if (!container) return;
 
-            fetch('<%= ResolveUrl("~/User/Shop.aspx/UpdateCart") %>', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json; charset=utf-8'
-        },
-        body: JSON.stringify({
-            productId: productId,
-            action: action
-        }),
-        credentials: 'same-origin'
-    })
+            var toast = document.createElement('div');
+            toast.className = 'app-toast ' + (type || 'info');
+            toast.textContent = message;
+            container.appendChild(toast);
 
-    .then(response => response.json())
+            setTimeout(function () { toast.classList.add('show'); }, 10);
 
-    .then(result => {
-
-        var data = result.d;
-
-        if (data.loginRequired) {
-            window.location.href =
-                '<%= ResolveUrl("~/User/Login.aspx") %>';
-            return;
+            setTimeout(function () {
+                toast.classList.remove('show');
+                setTimeout(function () { toast.remove(); }, 300);
+            }, 3500);
         }
 
-        if (!data.success) {
-            showCartMessage(data.message || "Unable to update cart.");
-            return;
-        }
+        document.addEventListener("DOMContentLoaded", function () {
 
-        var quantity = data.itemQuantity;
+            fetch('<%= ResolveUrl("~/User/Shop.aspx/GetCartCount") %>', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                body: '{}',
+                credentials: 'same-origin'
+            })
+                .then(function (response) { return response.json(); })
+                .then(function (result) {
+                    var cartCount = document.getElementById("cartCount");
+                    if (cartCount) {
+                        cartCount.innerText = result.d;
+                    }
+                })
+                .catch(function (error) {
+                    console.error("Cart count error:", error);
+                });
 
-        var addButton = card.querySelector('.add-cart-btn');
-        var quantityControl =
-            card.querySelector('.quantity-control');
+        });
 
-        var quantityValue =
-            card.querySelector('.quantity-value');
-
-        if (quantity > 0) {
-
-            addButton.classList.add('d-none');
-            quantityControl.classList.remove('d-none');
-
-            quantityValue.innerText = quantity;
-
-        } else {
-
-            quantityControl.classList.add('d-none');
-            addButton.classList.remove('d-none');
-        }
-
-        // Update main cart badge
-        document.getElementById('cartCount').innerText =
-            data.cartCount;
-
-    })
-
-               .catch(error => {
-                   console.error(error);
-                   showCartMessage("Something went wrong.");
-               })
-
-               .finally(function () {
-                   buttons.forEach(function (btn) {
-                       btn.disabled = false;
-                   });
-               });
-       }
-
-        function showCartMessage(message) {
-
-            var messageBox = document.getElementById("cartMessage");
-
-            if (!messageBox) {
-                messageBox = document.createElement("div");
-                messageBox.id = "cartMessage";
-
-                messageBox.style.position = "fixed";
-                messageBox.style.top = "20px";
-                messageBox.style.right = "20px";
-                messageBox.style.zIndex = "9999";
-                messageBox.style.background = "#28a745";
-                messageBox.style.color = "#fff";
-                messageBox.style.padding = "12px 20px";
-                messageBox.style.borderRadius = "6px";
-                messageBox.style.boxShadow = "0 3px 12px rgba(0,0,0,.15)";
-
-                document.body.appendChild(messageBox);
-            }
-
-            messageBox.innerText = message;
-            messageBox.style.display = "block";
-
-            clearTimeout(window.cartMessageTimer);
-
-            window.cartMessageTimer = setTimeout(function () {
-                messageBox.style.display = "none";
-            }, 2500);
-        }
-
-</script>
-    document.addEventListener("DOMContentLoaded", function () {
-
-    fetch('<%= ResolveUrl("~/User/Shop.aspx/GetCartCount") %>', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json; charset=utf-8'
-        },
-        body: '{}',
-        credentials: 'same-origin'
-    })
-    .then(response => response.json())
-    .then(result => {
-        document.getElementById("cartCount").innerText = result.d;
-    })
-    .catch(error => console.error(error));
-
-});
+    </script>
 </body>
 </html>
+
+ 
+

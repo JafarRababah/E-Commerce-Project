@@ -96,22 +96,13 @@ namespace EcommerceSite.User
         protected global::System.Web.UI.WebControls.Label lblColor;
 
         /// <summary>
-        /// txtQuantity control.
+        /// hfVariantID control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtQuantity;
-
-        /// <summary>
-        /// btnAddToCart control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Button btnAddToCart;
+        protected global::System.Web.UI.WebControls.HiddenField hfVariantID;
 
         /// <summary>
         /// lblMessage control.

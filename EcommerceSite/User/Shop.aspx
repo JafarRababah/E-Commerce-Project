@@ -460,10 +460,10 @@
                 return;
             }
 
-            alert(
+                        showToast(
                 data && data.message
                     ? data.message
-                    : 'Unable to update cart.'
+                                : 'Unable to update cart.', 'warning'
             );
 
             return;
@@ -476,7 +476,7 @@
 
                     console.error('Update cart error:', error);
 
-                    alert('Unable to update cart. Please try again.');
+                    showToast('Unable to update cart. Please try again.');
 
                 })
                 .finally(function () {
@@ -488,8 +488,11 @@
                 });
         }
 
+        document.addEventListener(
+            'DOMContentLoaded',
+            loadCartItems
+        );
 
 </script>
 
-document.addEventListener('DOMContentLoaded', loadCartItems);
 </asp:Content>

@@ -221,6 +221,40 @@
                 font-size: 12px;
             }
         }
+            #toastContainer {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .app-toast {
+        min-width: 260px;
+        max-width: 340px;
+        padding: 14px 18px;
+        border-radius: 8px;
+        background: #fff;
+        color: #333;
+        font-size: 14px;
+        box-shadow: 0 4px 18px rgba(0,0,0,.15);
+        border-left: 5px solid #17a2b8;
+        opacity: 0;
+        transform: translateX(30px);
+        transition: all .3s ease;
+    }
+
+    .app-toast.show {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    .app-toast.warning { border-left-color: #ffc107; }
+    .app-toast.success { border-left-color: #28a745; }
+    .app-toast.error   { border-left-color: #dc3545; }
+    .app-toast.info    { border-left-color: #17a2b8; }
+        
     </style>
 
 </asp:Content>
@@ -301,9 +335,10 @@
 
                                             <ItemTemplate>
 
-                                                <tr class="cart-row"
-                                                    data-product-id='<%# Eval("ProductID") %>'
-                                                    data-price='<%# Convert.ToDecimal(Eval("Price")).ToString(System.Globalization.CultureInfo.InvariantCulture) %>'>
+                                               <tr class="cart-row"
+    data-product-id='<%# Eval("ProductID") %>'
+    data-variant-id='<%# Eval("VariantID") == DBNull.Value ? "" : Eval("VariantID") %>'
+    data-price='<%# Convert.ToDecimal(Eval("Price")).ToString(System.Globalization.CultureInfo.InvariantCulture) %>'>
 
                                                     <td>
                                                         <div class="cart-product">
@@ -311,9 +346,17 @@
                                                             <img src='<%# ResolveUrl(Convert.ToString(Eval("ImageURL"))) %>'
                                                                  alt="Product" />
 
-                                                            <span class="cart-product-name">
-                                                                <%#: Eval("ShortDescription") %>
-                                                            </span>
+                                                            <div>
+    <span class="cart-product-name">
+        <%#: Eval("ShortDescription") %>
+    </span>
+
+    <br />
+
+    <small class="text-muted">
+        <%#: Eval("VariantDescription") %>
+    </small>
+</div>
 
                                                         </div>
                                                     </td>
@@ -462,6 +505,9 @@
         if (!row) return;
 
         var productId = parseInt(row.dataset.productId);
+        var variantId = row.dataset.variantId
+            ? parseInt(row.dataset.variantId)
+            : null;
 
         var buttons = row.querySelectorAll('button');
 
@@ -478,6 +524,7 @@
 
             body: JSON.stringify({
                 productId: productId,
+                variantId: variantId,
                 action: action
             }),
 
@@ -503,7 +550,7 @@
             }
 
             if (!data.success) {
-                alert(data.message || "Unable to update cart.");
+                showToast(data.message || "Unable to update cart.");
                 return;
             }
 
@@ -553,7 +600,7 @@
 
         .catch(error => {
             console.error(error);
-            alert("Something went wrong. Please try again.");
+            showToast("Something went wrong. Please try again.");
         })
 
         .finally(function () {
@@ -591,6 +638,28 @@
             formattedTotal;
     }
 
+</script>
+    <div id="toastContainer"></div>
+
+<script>
+    function showToast(message, type) {
+        var container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        var toast = document.createElement('div');
+        toast.className = 'app-toast ' + (type || 'info');
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        // ظهور بحركة
+        setTimeout(function () { toast.classList.add('show'); }, 10);
+
+        // اختفاء بعد 3.5 ثانية
+        setTimeout(function () {
+            toast.classList.remove('show');
+            setTimeout(function () { toast.remove(); }, 300);
+        }, 3500);
+    }
 </script>
 </asp:Content>
 

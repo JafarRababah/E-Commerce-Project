@@ -1,8 +1,11 @@
 ﻿
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Text;
+using System.Web;
+using System.Web.Services;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -10,7 +13,7 @@ namespace EcommerceSite.User
 {
     public partial class ShopDetails : System.Web.UI.Page
     {
-        private int ProductID
+        protected int ProductID
         {
             get
             {
@@ -246,6 +249,7 @@ namespace EcommerceSite.User
                             Convert.ToInt32(product["Quantity"]);
 
                         ViewState["SelectedVariantID"] = null;
+                        hfVariantID.Value = "";
                     }
                 }
             }
@@ -265,7 +269,71 @@ namespace EcommerceSite.User
         // ==========================================
         // 4. Find Matching Variant
         // ==========================================
+        [WebMethod(EnableSession = true)]
+        public static object GetCartItems()
+        {
+            if (HttpContext.Current.Session["UserID"] == null)
+            {
+                return new
+                {
+                    success = true,
+                    items = new object[0]
+                };
+            }
 
+            int userId = Convert.ToInt32(
+                HttpContext.Current.Session["UserID"]);
+
+            var items = new List<object>();
+
+            using (SqlConnection con =
+                new SqlConnection(clsUtils.GetConnection()))
+            using (SqlCommand cmd =
+                new SqlCommand("dbo.sp_Cart", con))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add(
+                    "@Action", SqlDbType.VarChar, 15).Value = "GetItems";
+
+                cmd.Parameters.Add(
+                    "@UserID", SqlDbType.Int).Value = userId;
+
+                con.Open();
+
+                using (SqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        int? variantId = null;
+
+                        if (HasColumn(reader, "VariantID") &&
+                            reader["VariantID"] != DBNull.Value)
+                        {
+                            variantId = Convert.ToInt32(
+                                reader["VariantID"]);
+                        }
+
+                        items.Add(new
+                        {
+                            productId = Convert.ToInt32(
+                                reader["ProductID"]),
+
+                            variantId = variantId,
+
+                            quantity = Convert.ToInt32(
+                                reader["Quantity"])
+                        });
+                    }
+                }
+            }
+
+            return new
+            {
+                success = true,
+                items = items
+            };
+        }
         private void UpdateSelectedVariant()
         {
             int groupCount = 0;
@@ -304,6 +372,7 @@ namespace EcommerceSite.User
                     if (string.IsNullOrEmpty(ddl.SelectedValue))
                     {
                         ViewState["SelectedVariantID"] = null;
+                        hfVariantID.Value = "";
 
                         lblPrice.Text = "Select options";
 
@@ -353,6 +422,7 @@ namespace EcommerceSite.User
                 if (groupCount == 0)
                 {
                     ViewState["SelectedVariantID"] = null;
+                    hfVariantID.Value = "";
 
                     lblPrice.Text =
                         Convert.ToDecimal(
@@ -425,10 +495,13 @@ namespace EcommerceSite.User
                             lblMessage.Text =
                                 "This combination is currently out of stock.";
                         }
+                        ViewState["SelectedVariantID"] = variantID;
+                        hfVariantID.Value = variantID.ToString();
                     }
                     else
                     {
                         ViewState["SelectedVariantID"] = null;
+                        hfVariantID.Value = "";
 
                         ViewState["ProductStock"] = 0;
 
@@ -439,86 +512,84 @@ namespace EcommerceSite.User
                         lblMessage.Text =
                             "This combination is not available.";
                     }
+                  
                 }
             }
         }
 
-        // ==========================================
-        // 5. Add To Cart
-        // ==========================================
-
-
-        protected void btnAddToCart_Click(
-            object sender,
-            EventArgs e)
+     
+        private static bool HasColumn(
+           SqlDataReader reader,
+           string columnName)
         {
-            // 1. Check login
-            if (Session["UserID"] == null)
+            for (int i = 0; i < reader.FieldCount; i++)
             {
-                lblMessage.Text = "Please login before adding products to your cart.";
-                return;
-            }
-
-            int userID;
-            if (!int.TryParse(Convert.ToString(Session["UserID"]), out userID))
-            {
-                lblMessage.Text = "Invalid user session. Please login again.";
-                return;
-            }
-
-            // 2. Validate quantity
-            int quantity;
-
-            if (!int.TryParse(txtQuantity.Text, out quantity) ||
-                quantity <= 0)
-            {
-                lblMessage.Text = "Please enter a valid quantity.";
-                return;
-            }
-
-            // 3. Refresh selected variant
-            UpdateSelectedVariant();
-
-            int? variantID = null;
-
-            if (phProductOptions.Controls.Count > 0)
-            {
-                if (ViewState["SelectedVariantID"] == null)
+                if (string.Equals(
+                    reader.GetName(i),
+                    columnName,
+                    StringComparison.OrdinalIgnoreCase))
                 {
-                    lblMessage.Text = "Please select all product options.";
-                    return;
+                    return true;
                 }
-
-                variantID = Convert.ToInt32(
-                    ViewState["SelectedVariantID"]);
             }
 
-            // 4. Check displayed stock
-            if (ViewState["ProductStock"] == null)
-            {
-                lblMessage.Text = "Unable to verify product stock.";
-                return;
-            }
-
-            int availableStock =
-                Convert.ToInt32(ViewState["ProductStock"]);
-
-            if (availableStock <= 0)
-            {
-                lblMessage.Text = "This product is currently out of stock.";
-                return;
-            }
-
-            if (quantity > availableStock)
-            {
-                lblMessage.Text =
-                    "Requested quantity exceeds available stock.";
-                return;
-            }
-
-            // 5. Insert or update cart using stored procedure
+            return false;
+        }
+        [WebMethod(EnableSession = true)]
+        public static object UpdateCart(
+           int productId,
+           int? variantId,
+           string action)
+        {
             try
             {
+                if (HttpContext.Current.Session["UserID"] == null)
+                {
+                    return new
+                    {
+                        success = false,
+                        loginRequired = true,
+                        message = "Please login first."
+                    };
+                }
+
+                if (productId <= 0)
+                {
+                    return new
+                    {
+                        success = false,
+                        message = "Invalid product."
+                    };
+                }
+
+                if (variantId.HasValue && variantId.Value <= 0)
+                {
+                    return new
+                    {
+                        success = false,
+                        message = "Invalid product option."
+                    };
+                }
+
+                if (action != "Add" &&
+                    action != "Decrease" &&
+                    action != "Remove")
+                {
+                    return new
+                    {
+                        success = false,
+                        message = "Invalid cart action."
+                    };
+                }
+
+                int userId = Convert.ToInt32(
+                    HttpContext.Current.Session["UserID"]);
+
+                int itemQuantity = 0;
+                int cartCount = 0;
+                bool success = false;
+                string message = "";
+
                 using (SqlConnection con =
                     new SqlConnection(clsUtils.GetConnection()))
                 using (SqlCommand cmd =
@@ -526,41 +597,78 @@ namespace EcommerceSite.User
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
 
-                    cmd.Parameters.Add("@Action", SqlDbType.VarChar, 15)
-                        .Value = "Insert";
+                    cmd.Parameters.Add(
+                        "@Action", SqlDbType.VarChar, 15).Value = action;
 
-                    cmd.Parameters.Add("@ProductID", SqlDbType.Int)
-                        .Value = ProductID;
+                    cmd.Parameters.Add(
+                        "@ProductID", SqlDbType.Int).Value = productId;
 
-                    cmd.Parameters.Add("@VariantID", SqlDbType.Int)
-                        .Value = variantID.HasValue
-                            ? (object)variantID.Value
+                    cmd.Parameters.Add(
+                        "@VariantID", SqlDbType.Int).Value =
+                        variantId.HasValue
+                            ? (object)variantId.Value
                             : DBNull.Value;
 
-                    cmd.Parameters.Add("@Quantity", SqlDbType.Int)
-                        .Value = quantity;
-
-                    cmd.Parameters.Add("@UserID", SqlDbType.Int)
-                        .Value = userID;
+                    cmd.Parameters.Add(
+                        "@UserID", SqlDbType.Int).Value = userId;
 
                     con.Open();
 
-                    cmd.ExecuteNonQuery();
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            success = Convert.ToBoolean(
+                                reader["Success"]);
+
+                            if (HasColumn(reader, "Message") &&
+                                reader["Message"] != DBNull.Value)
+                            {
+                                message = Convert.ToString(
+                                    reader["Message"]);
+                            }
+
+                            if (HasColumn(reader, "ItemQuantity") &&
+                                reader["ItemQuantity"] != DBNull.Value)
+                            {
+                                itemQuantity = Convert.ToInt32(
+                                    reader["ItemQuantity"]);
+                            }
+
+                            if (HasColumn(reader, "CartCount") &&
+                                reader["CartCount"] != DBNull.Value)
+                            {
+                                cartCount = Convert.ToInt32(
+                                    reader["CartCount"]);
+                            }
+                        }
+                        else
+                        {
+                            message =
+                                "The cart procedure did not return a result.";
+                        }
+                    }
                 }
 
-                lblMessage.Text =
-                    "Product added to your cart successfully.";
+                return new
+                {
+                    success = success,
+                    message = message,
+                    itemQuantity = itemQuantity,
+                    cartCount = cartCount
+                };
             }
-            catch (SqlException ex)
+            catch (Exception ex)
             {
-                lblMessage.Text = ex.Message;
-            }
-            catch (Exception)
-            {
-                lblMessage.Text =
-                    "An unexpected error occurred while adding the product to your cart.";
+                System.Diagnostics.Trace.TraceError(
+                    "UpdateCart Error: " + ex);
+
+                return new
+                {
+                    success = false,
+                    message = "Unable to update cart. Please try again."
+                };
             }
         }
-
     }
 }

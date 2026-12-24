@@ -271,30 +271,34 @@
                 </div>
 
 
-                <!-- Quantity and Add To Cart -->
-                <div class="d-flex align-items-center mb-4 pt-2">
+             
+              <div class="cart-control mb-3"
+     id="cartControl"
+     data-product-id="<%=ProductID%>">
 
-                    <div class="quantity-input mr-3">
+    <button type="button"
+        class="btn btn-primary px-4 add-cart-btn"
+        onclick="changeCart(this, 'Add')">
+        <i class="fas fa-shopping-cart mr-1"></i>
+        Add To Cart
+    </button>
 
-                        <asp:TextBox ID="txtQuantity"
-                            runat="server"
-                            Text="1"
-                            TextMode="Number"
-                            min="1"
-                            CssClass="form-control bg-secondary text-center"
-                            ToolTip="Enter quantity" />
+    <div class="quantity-control d-none">
+        <button type="button" class="quantity-btn minus-btn"
+            onclick="changeCart(this, 'Decrease')">
+            <i class="fas fa-minus"></i>
+        </button>
 
-                    </div>
+        <span class="quantity-value">0</span>
 
+        <button type="button" class="quantity-btn plus-btn"
+            onclick="changeCart(this, 'Add')">
+            <i class="fas fa-plus"></i>
+        </button>
+    </div>
+</div>
 
-                    <asp:Button ID="btnAddToCart"
-                        runat="server"
-                        Text="Add To Cart"
-                        CssClass="btn btn-primary px-4"
-                        OnClick="btnAddToCart_Click" />
-
-                </div>
-
+<asp:HiddenField ID="hfVariantID" runat="server" ClientIDMode="Static" />
 
                 <!-- Operation Message -->
                 <asp:Label ID="lblMessage"
@@ -458,5 +462,150 @@
     </div>
     <!-- Product Details End -->
 
+        <script>
 
+        // =========================================
+        // Load existing cart items
+        // =========================================
+
+        function loadCartItems() {
+
+            fetch('<%= ResolveUrl("~/User/ShopDetails.aspx/GetCartItems") %>', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json; charset=utf-8'
+                },
+                body: '{}',
+                credentials: 'same-origin'
+            })
+                .then(response => response.json())
+                .then(result => {
+
+                    var data = result.d;
+
+                    if (!data || !data.success)
+                        return;
+
+                    data.items.forEach(function (item) {
+
+                        // Quick cart is only for products without variants.
+                        if (item.variantId !== null)
+                            return;
+
+                        var card = document.querySelector(
+                            '.cart-control[data-product-id="' +
+                            item.productId + '"]'
+                        );
+
+                        if (!card)
+                            return;
+
+                        updateCartDisplay(card, item.quantity);
+
+                    });
+
+                })
+                .catch(error => console.error('Load cart error:', error));
+        }
+
+
+        // =========================================
+        // Update cart display
+        // =========================================
+
+        function updateCartDisplay(card, quantity) {
+
+            var addButton = card.querySelector('.add-cart-btn');
+            var quantityControl = card.querySelector('.quantity-control');
+            var quantityValue = card.querySelector('.quantity-value');
+
+            if (quantity <= 0) {
+
+                addButton.classList.remove('d-none');
+                quantityControl.classList.add('d-none');
+
+                quantityValue.innerText = '0';
+
+            }
+            else {
+
+                addButton.classList.add('d-none');
+                quantityControl.classList.remove('d-none');
+
+                quantityValue.innerText = quantity;
+
+            }
+        }
+
+
+        // =========================================
+        // Add / Decrease cart quantity
+        // =========================================
+
+
+            function changeCart(button, action) {
+
+                var card = button.closest('.cart-control');
+                if (!card) return;
+
+                var productId = parseInt(card.dataset.productId);
+                if (!productId || productId <= 0) return;
+
+                // المنتج ذو الخيارات: لازم اختيار الـ variant أولاً
+                var hasOptions = document.querySelectorAll('.variant-option select').length > 0;
+                var variantValue = document.getElementById('hfVariantID').value;
+                var variantId = variantValue ? parseInt(variantValue) : null;
+
+                if (hasOptions && !variantId) {
+                    showToast('Please select all product options first.', 'warning');
+                    return;
+                }
+
+                var buttons = card.querySelectorAll('button');
+                buttons.forEach(function (item) { item.disabled = true; });
+
+                fetch('<%= ResolveUrl("~/User/ShopDetails.aspx/UpdateCart") %>', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({
+            productId: productId,
+            variantId: variantId,
+            action: action
+        }),
+        credentials: 'same-origin'
+    })
+    .then(function (response) { return response.json(); })
+    .then(function (result) {
+
+        var data = result.d;
+
+        if (!data || !data.success) {
+            if (data && data.loginRequired) {
+                window.location.href = '<%= ResolveUrl("~/User/Login.aspx") %>';
+                return;
+            }
+            showToast(data && data.message ? data.message : 'Unable to update cart.', 'warning');
+            return;
+        }
+
+        updateCartDisplay(card, data.itemQuantity);
+
+        var badge = document.getElementById('cartCount');
+        if (badge && data.cartCount !== undefined) badge.innerText = data.cartCount;
+    })
+               .catch(function (error) {
+                   console.error('Update cart error:', error);
+                   showToast('Unable to update cart. Please try again.', 'error');
+               })
+               .finally(function () {
+                   buttons.forEach(function (item) { item.disabled = false; });
+               });
+       }
+
+        document.addEventListener(
+            'DOMContentLoaded',
+            loadCartItems
+        );
+
+</script>
 </asp:Content>

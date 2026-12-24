@@ -166,23 +166,61 @@ namespace EcommerceSite.User
                 using (SqlConnection con =
                     new SqlConnection(clsUtils.GetConnection()))
                 {
-                    const string query = @"
-                        SELECT
-                            p.ProductID,
-                            p.ProductName AS ShortDescription,
-                            SUM(c.Quantity) AS Quantity,
-                            CAST(
-                                SUM(p.Price * c.Quantity)
-                                AS DECIMAL(18,2)
-                            ) AS LineTotal
-                        FROM dbo.tblCart c
-                        INNER JOIN dbo.tblProduct p
-                            ON p.ProductID = c.ProductID
-                        WHERE c.UserID = @UserID
-                        GROUP BY
-                            p.ProductID,
-                            p.ProductName,
-                            p.Price";
+                    const string query = @"SELECT
+    p.ProductID,
+    c.VariantID,
+
+    p.ProductName AS ShortDescription,
+
+    variantInfo.VariantDescription,
+
+    COALESCE(v.PriceOverride, p.Price) AS Price,
+
+    c.Quantity,
+
+    CAST(
+        COALESCE(v.PriceOverride, p.Price) * c.Quantity
+        AS DECIMAL(18,2)
+    ) AS LineTotal
+
+FROM dbo.tblCart c
+
+INNER JOIN dbo.tblProduct p
+    ON p.ProductID = c.ProductID
+
+LEFT JOIN dbo.tblProductVariants v
+    ON v.VariantID = c.VariantID
+   AND v.ProductID = c.ProductID
+
+OUTER APPLY
+(
+    SELECT
+        STUFF((
+            SELECT
+                N', ' + g.OptionName + N': ' + ov.ValueName
+
+            FROM dbo.tblProductVariantOptions vo
+
+            INNER JOIN dbo.tblProductOptionGroups g
+                ON vo.OptionGroupID = g.OptionGroupID
+
+            INNER JOIN dbo.tblProductOptionValues ov
+                ON vo.OptionValueID = ov.OptionValueID
+
+            WHERE vo.VariantID = c.VariantID
+              AND vo.ProductID = c.ProductID
+
+            ORDER BY g.DisplayOrder, g.OptionGroupID
+
+            FOR XML PATH(''), TYPE
+        ).value('.', 'NVARCHAR(MAX)'), 1, 2, N'')
+        AS VariantDescription
+) AS variantInfo
+
+WHERE c.UserID = @UserID
+
+ORDER BY c.ProductID, c.VariantID;";
+                        
 
                     using (SqlCommand cmd = new SqlCommand(query, con))
                     {
